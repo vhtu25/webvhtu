@@ -2853,7 +2853,8 @@
           }
         });
         await worker.setParameters({
-          preserve_interword_spaces: '1'
+          preserve_interword_spaces: '1',
+          tessedit_pageseg_mode: '6'
         });
         ocrWorker = worker;
         return ocrWorker;
@@ -3841,7 +3842,18 @@
 
         try {
           const worker = await getOcrWorker();
-          const result = await worker.recognize(scanSession.processedCanvas);
+                  // Cắt bỏ phần đầu (tiêu đề), phần cuối (tổng tiền/mã vạch) và 2 viền ngoài
+        const srcCanvas = scanSession.processedCanvas;
+        const cropCanvas = document.createElement('canvas');
+        const cropX = Math.round(srcCanvas.width * 0.14);   // Bỏ 14% viền trái
+        const cropY = Math.round(srcCanvas.height * 0.42);  // Bỏ 42% phần trên
+        const cropW = Math.round(srcCanvas.width * 0.72);   // Giữ 72% chiều ngang ở giữa
+        const cropH = Math.round(srcCanvas.height * 0.25);  // Giữ 25% chiều cao chứa bảng món
+        cropCanvas.width = cropW;
+        cropCanvas.height = cropH;
+        cropCanvas.getContext('2d').drawImage(srcCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+        const result = await worker.recognize(cropCanvas);
           const rawText = (result?.data?.text || '').trim();
           const confidence = Number(result?.data?.confidence ?? 0);
 
