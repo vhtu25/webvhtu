@@ -2808,28 +2808,28 @@
           bgFullCtx.drawImage(smallCanvas, 0, 0, outW, outH);
           const bgData = bgFullCtx.getImageData(0, 0, outW, outH).data;
 
-          // Bước 3: Chuẩn hóa theo nền + Tăng độ tương phản (Contrast stretching)
-          for (let i = 0, p = 0; p < totalPx; i += 4, p++) {
-            const paper = Math.max(60, bgData[i]);
-            const normalized = Math.min(255, (gray[p] / paper) * 245);
-            const t = Math.min(1, Math.max(0, (normalized - 85) / 120));
-            const out = Math.round(Math.pow(t, 1.15) * 255);
-            data[i] = out;
-            data[i + 1] = out;
-            data[i + 2] = out;
-            data[i + 3] = 255;
-          }
-        } else {
-          // Chế độ đen trắng + tương phản tiêu chuẩn
-          const factor = 1.65;
-          for (let i = 0, p = 0; p < totalPx; i += 4, p++) {
-            const out = Math.min(255, Math.max(0, Math.round((gray[p] - 128) * factor + 128)));
-            data[i] = out;
-            data[i + 1] = out;
-            data[i + 2] = out;
-            data[i + 3] = 255;
-          }
-        }
+      // Bước 3: Chuẩn hóa theo nền nhẹ nhàng + tăng tương phản vừa phải (không cháy chữ)
+       const contrastFactor = 1.25;
+       for (let i = 0, p = 0; p < totalPx; i += 4, p++) {
+         const paper = Math.max(60, bgData[i]);
+         const normalized = Math.min(255, (gray[p] / paper) * 238);
+         const out = Math.min(255, Math.max(0, Math.round((normalized - 128) * contrastFactor + 128)));
+         data[i] = out;
+         data[i + 1] = out;
+         data[i + 2] = out;
+         data[i + 3] = 255;
+       }
+     } else {
+       // Chế độ đen trắng tự nhiên
+       const factor = 1.1;
+       for (let i = 0, p = 0; p < totalPx; i += 4, p++) {
+         const out = Math.min(255, Math.max(0, Math.round((gray[p] - 128) * factor + 128)));
+         data[i] = out;
+         data[i + 1] = out;
+         data[i + 2] = out;
+         data[i + 3] = 255;
+       }
+     }
 
         ctx.putImageData(imgData, 0, 0);
         scanSession.processedCanvas = targetCanvas;
