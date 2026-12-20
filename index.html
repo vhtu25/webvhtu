@@ -2664,7 +2664,11 @@
         const items = Array.from(aggregated.values()).sort(
           (a, b) => orderIndex[a.productId] - orderIndex[b.productId]
         );
-
+                   // Sắp xếp lại đúng thứ tự 18 món
+        const orderIndex = Object.fromEntries(PRODUCTS.map((p, idx) => [p.id, idx]));
+        const items = Array.from(aggregated.values()).sort(
+          (a, b) => orderIndex[a.productId] - orderIndex[b.productId]
+        );
         return { invoiceNumber, items };
       }
 
