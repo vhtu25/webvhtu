@@ -4142,3 +4142,127 @@
   </script>
 </body>
 </html>
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. DANH SÁCH 18 MẶT HÀNG MẶC ĐỊNH
+      // ============================================================
+      const DEFAULT_PRODUCTS = [
+        { id: 'beta_combo', name: 'Beta Combo', emoji: '🍿' },
+        { id: 'sweet_combo', name: 'Sweet Combo', emoji: '🍿' },
+        { id: 'family_combo', name: 'Family Combo', emoji: '👨‍👩‍👧‍👦' },
+        { id: 'popcorn_caramel', name: 'Bắp Caramel (Lớn)', emoji: '🍿' },
+        { id: 'popcorn_cheese', name: 'Bắp Phô Mai (Lớn)', emoji: '🧀' },
+        { id: 'popcorn_butter', name: 'Bắp Ngọt / Bơ (Lớn)', emoji: '🍿' },
+        { id: 'popcorn_mix', name: 'Bắp Mix 2 Vị (Lớn)', emoji: '🍿' },
+        { id: 'pepsi_l', name: 'Pepsi / 7Up / Mirinda (L)', emoji: '🥤' },
+        { id: 'pepsi_m', name: 'Pepsi / 7Up / Mirinda (M)', emoji: '🥤' },
+        { id: 'aquafina', name: 'Nước suối Aquafina', emoji: '💧' },
+        { id: 'tea_peach', name: 'Trà đào / Trà vải', emoji: '🧋' },
+        { id: 'milo', name: 'Milo', emoji: '🥛' },
+        { id: 'snack_oishi', name: 'Snack Oishi / Bim bim', emoji: '🍟' },
+        { id: 'xuc_xich', name: 'Xúc xích', emoji: '🌭' },
+        { id: 'khoai_tay', name: 'Khoai tây chiên', emoji: '🍟' },
+        { id: 'combo_2_nuoc', name: 'Combo 2 Nước', emoji: '🥤' },
+        { id: 'ly_nhua', name: 'Ly nhựa / Cốc lưu niệm', emoji: '🥤' },
+        { id: 'tui_bap', name: 'Túi bắp mang về', emoji: '🛍️' }
+      ];
+
+      // ============================================================
+      // 2. TỪ ĐIỂN ÁNH XẠ TÊN MÓN TRÊN HÓA ĐƠN (PRODUCT_ALIASES)
+      // ============================================================
+      const PRODUCT_ALIASES = {
+        beta_combo: [
+          'Beta Combo',
+          'Combo Beta',
+          'beta',
+          'bela'
+        ],
+        sweet_combo: ['Sweet Combo', 'Combo Sweet', 'sweet'],
+        family_combo: ['Family Combo', 'Combo Family', 'family'],
+        popcorn_caramel: ['bap caramel', 'popcorn caramel', 'caramel'],
+        popcorn_cheese: ['bap pho mai', 'popcorn cheese', 'pho mai'],
+        popcorn_butter: ['bap ngot', 'bap bo', 'popcorn butter', 'popcorn sweet'],
+        popcorn_mix: ['bap mix', 'mix 2 vi', '2 vi'],
+        pepsi_l: ['pepsi l', '7up l', 'mirinda l', '32oz'],
+        pepsi_m: ['pepsi m', '7up m', 'mirinda m', '22oz'],
+        aquafina: ['aquafina', 'nuoc suoi', 'nuoc loc', 'dasani'],
+        tea_peach: ['tra dao', 'tra vai', 'peach tea'],
+        milo: ['milo'],
+        snack_oishi: ['snack', 'oishi', 'bim bim'],
+        xuc_xich: ['xuc xich', 'sausage', 'hotdog'],
+        khoai_tay: ['khoai tay', 'french fries'],
+        combo_2_nuoc: ['combo 2 nuoc', '2 nuoc'],
+        ly_nhua: ['ly nhua', 'coc luu niem', 'ly luu niem'],
+        tui_bap: ['tui bap', 'mang ve']
+      };
+
+      const STORAGE_KEY = 'vhtu_inventory_v2';
+      let state = loadState();
+      let activeFilter = 'all';
+      let searchQuery = '';
+      let ocrWorker = null;
+      let ocrProgressCb = null;
+      let mediaStream = null;
+      let torchEnabled = false;
+
+      const scanSession = {
+        rawImage: null,
+        rotation: 0,
+        enhance: true,
+        contrast: 1.25,
+        cropTop: 0,
+        cropBottom: 0,
+        processedCanvas: null,
+        pendingItems: [],
+        pendingBillNo: '',
+        pendingRawText: '',
+        pendingConfidence: 0
+      };
+
+      let deletingCustomId = null;
+
+      // DOM refs
+      const $ = (id) => document.getElementById(id);
+      const dom = {
+        totalCountDisplay: $('totalCountDisplay'),
+        scannedBillsCount: $('scannedBillsCount'),
+        statusBadgeBtn: $('statusBadgeBtn'),
+        statusBadgeText: $('statusBadgeText'),
+        searchProductInput: $('searchProductInput'),
+        btnClearSearch: $('btnClearSearch'),
+        filterChipsRow: $('filterChipsRow'),
+        chipCountAll: $('chipCountAll'),
+        chipCountCounted: $('chipCountCounted'),
+        chipCountZero: $('chipCountZero'),
+        listCountLabel: $('listCountLabel'),
+        productList: $('productList'),
+        emptyFilterBox: $('emptyFilterBox'),
+        btnResetFilters: $('btnResetFilters'),
+        btnOpenScanner: $('btnOpenScanner'),
+        btnFinalizeExport: $('btnFinalizeExport'),
+        btnFinalizeLabel: $('btnFinalizeLabel'),
+        btnOpenReset: $('btnOpenReset'),
+        btnOpenHistory: $('btnOpenHistory'),
+        btnOpenAddProduct: $('btnOpenAddProduct'),
+        inputCameraCapture: $('inputCameraCapture'),
+        inputGalleryPicker: $('inputGalleryPicker'),
+        // Scanner modal
+        scannerModal: $('scannerModal'),
+        btnCloseScanner: $('btnCloseScanner'),
+        scannerCameraStage: $('scannerCameraStage'),
+        cameraVideo: $('cameraVideo'),
+        cameraGuideOverlay: $('cameraGuideOverlay'),
+        cameraFallbackBox: $('cameraFallbackBox'),
+        cameraFallbackMessage: $('cameraFallbackMessage'),
+        shutterRow: $('shutterRow'),
+        btnToggleTorch: $('btnToggleTorch'),
+        btnShutterCapture: $('btnShutterCapture'),
+        btnTriggerNativeCamera: $('btnTriggerNativeCamera'),
+        btnTriggerGallery: $('btnTriggerGallery'),
+        scannerPrepStage: $('scannerPrepStage'),
+        previewCanvas: $('previewCanvas'),
+        btnRotate90: $('btnRotate90'),
+        chkEnhanceContrast:
